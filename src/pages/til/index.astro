@@ -1,30 +1,29 @@
 ---
 import { getCollection } from "astro:content";
 import Layout from "@/layouts/Layout.astro";
+import { formatUkDate, isoDate } from "@/lib/dates";
 import { byDateDesc } from "@/lib/sort";
 
 const allTil = await getCollection("til");
 ---
 
 <Layout title="LOD - TIL" description="Things I learned today.">
-  <main id="main-content" tabindex="-1">
-    <header class="page-heading">
-      <h1>TIL</h1>
-    </header>
-    <hr />
-    <ul class="entry-list">
-      {
-        allTil
-        .sort(byDateDesc)
+  <header class="page-heading">
+    <h1>TIL</h1>
+  </header>
+  <hr />
+  <ul class="entry-list">
+    {
+      allTil
+        .toSorted(byDateDesc)
         .map((til) => (
           <li>
             <a href={`/til/${til.id}/`} data-astro-prefetch>{til.data.title}</a>
-            <span class="entry-meta date"><time datetime={til.data.date.toISOString().slice(0, 10)}>{til.data.date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}</time></span>
+            <span class="entry-meta date"><time datetime={isoDate(til.data.date)}>{formatUkDate(til.data.date)}</time></span>
           </li>
         ))
-      }
-    </ul>
-  </main>
+    }
+  </ul>
 </Layout>
 
 <style>

@@ -1,26 +1,32 @@
 import { spawnSync } from "node:child_process";
 import { mkdirSync, rmSync } from "node:fs";
 import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+
+const projectRoot = fileURLToPath(new URL("../", import.meta.url));
+const wranglerBin = resolve(projectRoot, "node_modules/wrangler/bin/wrangler.js");
 
 function fail(message) {
   console.error(message);
   process.exit(1);
 }
 
-function run(command, args) {
-  const rendered = [command, ...args].join(" ");
-  console.log(`\n> ${rendered}`);
+function runWrangler(args) {
+  console.log(`\n> wrangler ${args.join(" ")}`);
 
-  const result = spawnSync(command, args, {
+  const result = spawnSync(process.execPath, [wranglerBin, ...args], {
     stdio: "inherit",
   });
 
   if (result.error) {
-    fail(`Command failed to start: ${rendered}\n${result.error.message}`);
+    throw new Error(`Command failed to start: wrangler ${args.join(" ")}\n${result.error.message}`);
   }
 
   if (result.status !== 0) {
-    process.exit(result.status ?? 1);
+    const error = new Error(`wrangler ${args[0]} exited with status ${result.status ?? 1}`);
+    error.exitCode = result.status ?? 1;
+    throw error;
   }
 }
 
@@ -34,117 +40,88 @@ function printUsage() {
   );
 }
 
-function readOption(argv, index, flag) {
-  const value = argv[index + 1];
-  if (!value || value.startsWith("--")) {
-    fail(`Missing value for ${flag}`);
-  }
-  return value;
+let values;
+try {
+  ({ values } = parseArgs({
+    options: {
+      help: { type: "boolean", default: false },
+      config: { type: "string" },
+      "persist-to": { type: "string" },
+      database: { type: "string", default: "pensieve-db" },
+      env: { type: "string" },
+      output: { type: "string" },
+    },
+    allowPositionals: false,
+  }));
+} catch (error) {
+  fail(error.message);
 }
 
-const rawArgs = process.argv.slice(2);
-const options = {
-  config: null,
-  persistTo: null,
-  database: "pensieve-db",
-  env: null,
-  output: null,
-};
-
-for (let index = 0; index < rawArgs.length; index += 1) {
-  const arg = rawArgs[index];
-
-  if (arg === "--help") {
-    printUsage();
-    process.exit(0);
-  }
-
-  if (arg === "--config") {
-    options.config = readOption(rawArgs, index, arg);
-    index += 1;
-    continue;
-  }
-
-  if (arg === "--persist-to") {
-    options.persistTo = readOption(rawArgs, index, arg);
-    index += 1;
-    continue;
-  }
-
-  if (arg === "--database") {
-    options.database = readOption(rawArgs, index, arg);
-    index += 1;
-    continue;
-  }
-
-  if (arg === "--env") {
-    options.env = readOption(rawArgs, index, arg);
-    index += 1;
-    continue;
-  }
-
-  if (arg === "--output") {
-    options.output = readOption(rawArgs, index, arg);
-    index += 1;
-    continue;
-  }
-
-  fail(`Unknown argument: ${arg}`);
+if (values.help) {
+  printUsage();
+  process.exit(0);
 }
 
-if (!options.config) {
-  fail("Missing required argument: --config");
-}
+if (!values.config) fail("Missing required argument: --config");
+if (!values["persist-to"]) fail("Missing required argument: --persist-to");
 
-if (!options.persistTo) {
-  fail("Missing required argument: --persist-to");
-}
-
-const configPath = resolve(process.cwd(), options.config);
-const persistToPath = resolve(process.cwd(), options.persistTo);
-const outputPath = options.output
-  ? resolve(process.cwd(), options.output)
-  : resolve(dirname(persistToPath), "tmp", `${options.database}.remote.sql`);
+const configPath = resolve(process.cwd(), values.config);
+const persistToPath = resolve(process.cwd(), values["persist-to"]);
+const keepOutput = Boolean(values.output);
+const outputPath = values.output
+  ? resolve(process.cwd(), values.output)
+  : resolve(dirname(persistToPath), "tmp", `${values.database}.remote.sql`);
 
 mkdirSync(dirname(outputPath), { recursive: true });
 
 const wranglerFlags = ["--config", configPath];
-if (options.env) {
-  wranglerFlags.push("--env", options.env);
+if (values.env) {
+  wranglerFlags.push("--env", values.env);
 }
 
-run("npx", ["wrangler", "whoami"]);
-run("npx", [
-  "wrangler",
-  "d1",
-  "export",
-  options.database,
-  "--remote",
-  "--output",
-  outputPath,
-  ...wranglerFlags,
-]);
+try {
+  runWrangler(["whoami"]);
+  runWrangler([
+    "d1",
+    "export",
+    values.database,
+    "--remote",
+    "--output",
+    outputPath,
+    ...wranglerFlags,
+  ]);
 
-rmSync(persistToPath, { force: true, recursive: true });
+  rmSync(persistToPath, { force: true, recursive: true });
 
-run("npx", [
-  "wrangler",
-  "d1",
-  "execute",
-  options.database,
-  "--local",
-  "--persist-to",
-  persistToPath,
-  "--file",
-  outputPath,
-  ...wranglerFlags,
-]);
+  runWrangler([
+    "d1",
+    "execute",
+    values.database,
+    "--local",
+    "--persist-to",
+    persistToPath,
+    "--file",
+    outputPath,
+    ...wranglerFlags,
+  ]);
+} catch (error) {
+  if (!error.exitCode) console.error(error.message);
+  process.exitCode = error.exitCode ?? 1;
+} finally {
+  if (!keepOutput) {
+    rmSync(outputPath, { force: true });
+  }
+}
+
+if (process.exitCode) {
+  process.exit(process.exitCode);
+}
 
 console.log(
   [
     "",
-    `Local D1 refreshed from remote '${options.database}'.`,
-    `- SQL export: ${outputPath}`,
+    `Local D1 refreshed from remote '${values.database}'.`,
+    ...(keepOutput ? [`- SQL export: ${outputPath}`] : []),
     `- Local state: ${persistToPath}`,
   ].join("\n"),
 );

@@ -6,6 +6,7 @@ import cloudflare from '@astrojs/cloudflare';
 // https://astro.build/config
 export default defineConfig({
   site: 'https://lcod.uk',
+  trailingSlash: 'always',
   prefetch: true,
   build: {
     inlineStylesheets: 'always',
@@ -13,8 +14,11 @@ export default defineConfig({
   experimental: {
     clientPrerender: true,
   },
+  redirects: {
+    '/links': '/wall/',
+  },
   integrations: [sitemap({
-    filter: (page) => !['/links/', '/meme/'].includes(new URL(page).pathname),
+    filter: (page) => new URL(page).pathname !== '/meme/',
   })],
   session: false,
   // All current images belong to static pages: resize once at build time.

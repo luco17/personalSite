@@ -7,21 +7,19 @@ const allPosts = await getCollection("posts");
 ---
 
 <Layout title="LOD - Posts" description="The occasional article.">
-  <main id="main-content" tabindex="-1">
-    <header class="page-heading">
-      <h1>Posts</h1>
-    </header>
-    <hr />
-    <ul class="entry-list">
-      {
-        allPosts
-        .sort(byDateDesc)
+  <header class="page-heading">
+    <h1>Posts</h1>
+  </header>
+  <hr />
+  <ul class="entry-list">
+    {
+      allPosts
+        .toSorted(byDateDesc)
         .map((post) => (
-        <li>
-          <a href={`/posts/${post.id}/`} data-astro-prefetch>{post.data.title}</a>
+          <li>
+            <a href={`/posts/${post.id}/`} data-astro-prefetch>{post.data.title}</a>
           </li>
         ))
-      }
-    </ul>
-  </main>
+    }
+  </ul>
 </Layout>

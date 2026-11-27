@@ -1,16 +1,27 @@
 ---
 import Layout from "@/layouts/Layout.astro";
+
+const websites = [
+  { href: "https://bismarck-chrono.pages.dev/", label: "Bismarck Chronology" },
+  { href: "https://cloudsecure.ltd", label: "CloudSecure landing page" },
+  { href: "https://squaddy.app", label: "Squaddy landing page" },
+  { href: "https://goldenera.squaddy.app", label: "'Golden Era' workout finder" },
+  { href: "https://squaddy.app/schools", label: "Squaddy for schools" },
+  { href: "https://amazing-rabanadas-7b0b3f.netlify.app", label: "Swim club redesign" },
+  { href: "https://wondrous-dolphin-b2df9b.netlify.app", label: "'Weasel' programming framework" },
+  { href: "https://www.redarrowstrust.org.uk", label: "Red Arrows Trust" },
+  { href: "https://dominiccummingsreader.netlify.app", label: "Dominic Cummings Reader" },
+];
 ---
 
 <Layout
   title="LOD - Projects"
   description="A list of things I've worked on or am actively involved with."
 >
-  <main id="main-content" tabindex="-1">
-    <header class="page-heading">
-      <h1>Projects</h1>
-    </header>
-    <hr />
+  <header class="page-heading">
+    <h1>Projects</h1>
+  </header>
+  <hr />
 
     <section>
       <h2>Products</h2>
@@ -102,83 +113,16 @@ import Layout from "@/layouts/Layout.astro";
       <h2>Websites</h2>
       <p>
         Most of these are built with Astro, Tailwind and Alpine but
-        there are some Next.js ones in the mix too. I host them all on Netlify or Cloudflare 
+        there are some Next.js ones in the mix too. I host them all on Netlify or Cloudflare.
       </p>
-      <article>
-        <header>
-          <h3>
-            <a href="https://bismarck-chrono.pages.dev/">Bismarck Chronology</a>
-          </h3>
-        </header>
-      </article>
-
-      <article>
-        <header>
-          <h3>
-            <a href="https://cloudsecure.ltd">CloudSecure landing page</a>
-          </h3>
-        </header>
-      </article>
-
-      <article>
-        <header>
-          <h3><a href="https://squaddy.app">Squaddy landing page</a></h3>
-        </header>
-      </article>
-
-      <article>
-        <header>
-          <h3>
-            <a href="https://goldenera.squaddy.app"
-              >'Golden Era' workout finder</a
-            >
-          </h3>
-        </header>
-      </article>
-
-      <article>
-        <header>
-          <h3><a href="https://squaddy.app/schools">Squaddy for schools</a></h3>
-        </header>
-      </article>
-
-      <article>
-        <header>
-          <h3>
-            <a href="https://amazing-rabanadas-7b0b3f.netlify.app"
-              >Swim club redesign</a
-            >
-          </h3>
-        </header>
-      </article>
-
-      <article>
-        <header>
-          <h3>
-            <a href="https://wondrous-dolphin-b2df9b.netlify.app"
-              >'Weasel' programming framework</a
-            >
-          </h3>
-        </header>
-      </article>
-
-      <article>
-        <header>
-          <h3>
-            <a href="https://www.redarrowstrust.org.uk">Red Arrows Trust</a>
-          </h3>
-        </header>
-      </article>
-
-      <article>
-        <header>
-          <h3>
-            <a href="https://dominiccummingsreader.netlify.app"
-              >Dominic Cummings Reader</a
-            >
-          </h3>
-        </header>
-      </article>
+      <ul class="entry-list">
+        {
+          websites.map(({ href, label }) => (
+            <li>
+              <a href={href}>{label}</a>
+            </li>
+          ))
+        }
+      </ul>
     </section>
-  </main>
 </Layout>

@@ -10,6 +10,7 @@ interface Props {
   canonicalPath?: string;
   noindex?: boolean;
   publishedDate?: Date;
+  mainClass?: string;
 }
 
 const {
@@ -20,15 +21,11 @@ const {
   canonicalPath,
   noindex = false,
   publishedDate,
+  mainClass,
 } = Astro.props;
 
 const site = Astro.site ?? Astro.url;
-// Static pages use directory URLs. A caller may retain validated pagination.
-const pathname = Astro.url.pathname;
-const canonicalUrl = new URL(
-  canonicalPath ?? (noindex || pathname.endsWith("/") ? pathname : `${pathname}/`),
-  site,
-);
+const canonicalUrl = new URL(canonicalPath ?? Astro.url.pathname, site);
 const imageUrl = new URL(image, site);
 const imageAlt = "Pixel-art weasel";
 ---
@@ -69,7 +66,9 @@ const imageAlt = "Pixel-art weasel";
   <body>
     <a class="skip-link" href="#main-content">Skip to content</a>
     <Nav />
-    <slot />
+    <main id="main-content" tabindex="-1" class={mainClass}>
+      <slot />
+    </main>
     <footer class="site-footer">
       <a href="https://faster.lcod.uk/">faster</a>
     </footer>

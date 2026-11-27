@@ -6,7 +6,13 @@ export type WallNote = {
 
 export type WallCursor = { created_at: string; id: number };
 
+export type WallToken = { text: string; href?: string };
+
 export const wallPageSize = 50;
+export const wallMaxQueryLength = 200;
+
+export const parseWallQuery = (params: URLSearchParams): string =>
+  (params.get("q") ?? "").trim().slice(0, wallMaxQueryLength);
 
 export const parseWallCursor = (params: URLSearchParams): WallCursor | null => {
   const value = params.get("before");
@@ -36,15 +42,80 @@ export const parseWallCursor = (params: URLSearchParams): WallCursor | null => {
   return { created_at: timestamp, id };
 };
 
-export const wallPostsQuery = `
-  SELECT id, content, created_at
-  FROM entries
-  WHERE hidden_at IS NULL
-    AND instr(lower(content), lower(?)) > 0
-    AND (? IS NULL OR created_at < ? OR (created_at = ? AND id < ?))
-  ORDER BY created_at DESC, id DESC
-  LIMIT ?
-`;
+export const buildWallPostsQuery = (
+  before: WallCursor | null,
+  query: string,
+  limit = wallPageSize + 1,
+): { sql: string; params: (string | number)[] } => {
+  const conditions = ["hidden_at IS NULL"];
+  const params: (string | number)[] = [];
+
+  if (query) {
+    conditions.push("instr(lower(content), lower(?)) > 0");
+    params.push(query);
+  }
+
+  if (before) {
+    conditions.push("(created_at, id) < (?, ?)");
+    params.push(before.created_at, before.id);
+  }
+
+  params.push(limit);
+
+  return {
+    sql: `
+      SELECT id, content, created_at
+      FROM entries
+      WHERE ${conditions.join(" AND ")}
+      ORDER BY created_at DESC, id DESC
+      LIMIT ?
+    `,
+    params,
+  };
+};
+
+const trailingUrlPunctuation = /[),.;:!?]+$/;
+const urlPattern = /https?:\/\/[^\s<>"']+/g;
+
+const isValidHttpUrl = (value: string): boolean => {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+};
+
+export const tokenizeWallContent = (value: string): WallToken[] => {
+  const tokens: WallToken[] = [];
+  let lastIndex = 0;
+
+  for (const match of value.matchAll(urlPattern)) {
+    const index = match.index ?? 0;
+    if (index > lastIndex) {
+      tokens.push({ text: value.slice(lastIndex, index) });
+    }
+
+    const raw = match[0];
+    const punctuation = raw.match(trailingUrlPunctuation)?.[0] ?? "";
+    const href = raw.slice(0, raw.length - punctuation.length);
+
+    if (isValidHttpUrl(href)) {
+      tokens.push({ text: href, href });
+      if (punctuation) tokens.push({ text: punctuation });
+    } else {
+      tokens.push({ text: raw });
+    }
+
+    lastIndex = index + raw.length;
+  }
+
+  if (lastIndex < value.length) {
+    tokens.push({ text: value.slice(lastIndex) });
+  }
+
+  return tokens;
+};
 
 export const wallUrl = (entry: WallCursor | null = null, query = "") => {
   const params = new URLSearchParams();

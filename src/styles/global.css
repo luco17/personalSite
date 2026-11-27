@@ -1,6 +1,9 @@
 /* Base styles */
 html {
+  color-scheme: light dark;
   font-family: system-ui, sans-serif;
+  background-color: light-dark(Canvas, #111111);
+  color: light-dark(CanvasText, #fff);
 }
 
 body {
@@ -18,11 +21,17 @@ img {
 }
 
 a {
+  color: light-dark(LinkText, lightskyblue);
   text-decoration-thickness: 1px;
   text-underline-offset: 0.1em;
 }
 
+a:visited {
+  color: light-dark(VisitedText, lightskyblue);
+}
+
 a:is(:hover, :focus-visible) {
+  color: light-dark(LinkText, lightseagreen);
   text-decoration-thickness: 1.5px;
   text-underline-offset: 0.14em;
 }
@@ -72,7 +81,7 @@ pre {
 }
 
 :not(pre) > code {
-  background: #f3f3f3;
+  background: light-dark(#f3f3f3, #222222);
   padding: 0.1em 0.35em;
   border-radius: 0.25rem;
   font-size: 0.9em;
@@ -89,7 +98,7 @@ pre {
 
 .entry-meta {
   font-size: 0.8rem;
-  color: darkslategrey;
+  color: light-dark(darkslategrey, ghostwhite);
 }
 
 /* Lists */
@@ -99,8 +108,8 @@ ol {
 
 /* Blockquotes */
 blockquote {
-  background: #f9f9f9;
-  border-left: 4px solid #ccc;
+  background: light-dark(#f9f9f9, #222222);
+  border-left: 4px solid light-dark(#ccc, #444444);
   margin: 1.5em 10px;
   padding: 0.5em 10px;
 }
@@ -151,20 +160,17 @@ article p:first-of-type {
 
 /* Animations */
 @keyframes arrow-spring {
-  0% {
+  0%, 100% {
     transform: translateX(0);
   }
   30% {
-    transform: translateX(-4px);
+    transform: translateX(calc(4px * var(--dir, -1)));
   }
   50% {
-    transform: translateX(2px);
+    transform: translateX(calc(-2px * var(--dir, -1)));
   }
   70% {
-    transform: translateX(-2px);
-  }
-  100% {
-    transform: translateX(0);
+    transform: translateX(calc(2px * var(--dir, -1)));
   }
 }
 
@@ -174,23 +180,9 @@ article p:first-of-type {
 }
 
 .animate-arrow-spring.arrow-right {
+  --dir: 1;
   margin-inline-start: 0.3em;
   margin-inline-end: 0;
-}
-
-@keyframes arrow-spring-right {
-  0%, 100% {
-    transform: translateX(0);
-  }
-  30% {
-    transform: translateX(4px);
-  }
-  50% {
-    transform: translateX(-2px);
-  }
-  70% {
-    transform: translateX(2px);
-  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -202,38 +194,5 @@ article p:first-of-type {
 
   .group:is(:hover, :focus-visible) .animate-arrow-spring {
     animation: arrow-spring 0.6s cubic-bezier(0.25, 1, 0.5, 1);
-  }
-
-  .group:is(:hover, :focus-visible) .arrow-right {
-    animation-name: arrow-spring-right;
-  }
-}
-
-/* Dark mode */
-@media (prefers-color-scheme: dark) {
-  .entry-meta {
-    color: ghostwhite;
-  }
-
-  html {
-    background-color: #111111;
-    color: #fff;
-  }
-
-  a {
-    color: lightskyblue;
-  }
-
-  a:is(:hover, :focus-visible) {
-    color: lightseagreen;
-  }
-
-  blockquote {
-    background: #222222;
-    border-left: 10px solid #444444;
-  }
-
-  :not(pre) > code {
-    background: #222222;
   }
 }

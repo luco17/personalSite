@@ -10,15 +10,14 @@ const allBooks = await getCollection("books");
   title="LOD - Books"
   description="A list of books I've read since 2021, with links to the ones I've written notes on."
 >
-  <main id="main-content" tabindex="-1">
-    <header class="page-heading">
-      <h1>Books</h1>
-    </header>
-    <hr />
-    <ul class="entry-list">
-      {
-        allBooks
-        .sort(byDateDesc)
+  <header class="page-heading">
+    <h1>Books</h1>
+  </header>
+  <hr />
+  <ul class="entry-list">
+    {
+      allBooks
+        .toSorted(byDateDesc)
         .map((book) => (
           <li>
             {book.data.link ? (
@@ -28,7 +27,6 @@ const allBooks = await getCollection("books");
             )}
           </li>
         ))
-      }
-    </ul>
-  </main>
+    }
+  </ul>
 </Layout>

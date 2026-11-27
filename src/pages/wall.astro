@@ -1,69 +1,22 @@
 ---
 import Layout from "@/layouts/Layout.astro";
 import { env } from "cloudflare:workers";
+import { formatWallDay, formatWallTimestamp } from "@/lib/dates";
 import {
+  buildWallPostsQuery,
   compareWallItems,
   isBeforeCursor,
   parseWallCursor,
+  parseWallQuery,
+  tokenizeWallContent,
+  wallMaxQueryLength,
+  wallPageSize,
   wallSiteEntryLabel,
   wallUrl,
-  wallPageSize,
-  wallPostsQuery,
   type WallItem,
   type WallNote,
 } from "@/lib/wall";
 import { loadWallSiteEntries } from "@/lib/wallFeed";
-
-const parseCreatedAt = (value: string) => {
-  const isoValue = value.includes("T") ? value : `${value.replace(" ", "T")}Z`;
-  const date = new Date(isoValue);
-  return Number.isNaN(date.getTime()) ? null : date;
-};
-
-const formatDate = (value: string) => {
-  const date = parseCreatedAt(value);
-  if (!date) return value;
-
-  const formattedDate = date.toLocaleDateString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    timeZone: "Europe/London",
-  });
-  const formattedTime = date.toLocaleTimeString("en-GB", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Europe/London",
-  });
-  return `${formattedDate}, ${formattedTime}`;
-};
-
-const formatDay = (value: string) =>
-  parseCreatedAt(value)?.toLocaleDateString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }) ?? value;
-
-const dateTimeAttribute = (value: string) => parseCreatedAt(value)?.toISOString();
-
-const escapeHtml = (value: string) =>
-  value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-
-const trailingUrlPunctuation = /[),.;:!?]+$/;
-const urlPattern = /https?:\/\/[^\s<>"']+/g;
-
-const linkify = (value: string) =>
-  escapeHtml(value).replace(urlPattern, (url) => {
-    const punctuation = url.match(trailingUrlPunctuation)?.[0] ?? "";
-    const href = url.slice(0, url.length - punctuation.length);
-    return `<a href="${href}">${href}</a>${punctuation}`;
-  });
 
 export const prerender = false;
 
@@ -72,7 +25,7 @@ Astro.response.headers.set(
   "public, max-age=30, stale-while-revalidate=300",
 );
 
-const query = (Astro.url.searchParams.get("q") ?? "").trim();
+const query = parseWallQuery(Astro.url.searchParams);
 const before = parseWallCursor(Astro.url.searchParams);
 if (Astro.url.searchParams.has("before") && !before) {
   return Astro.redirect(wallUrl(null, query), 302);
@@ -82,16 +35,10 @@ let errorMsg = "";
 const siteEntriesPromise = loadWallSiteEntries(Astro.url);
 
 try {
+  const { sql, params } = buildWallPostsQuery(before, query);
   const { results } = await env.pensieve_db
-    .prepare(wallPostsQuery)
-    .bind(
-      query,
-      before?.created_at ?? null,
-      before?.created_at ?? null,
-      before?.created_at ?? null,
-      before?.id ?? null,
-      wallPageSize + 1,
-    )
+    .prepare(sql)
+    .bind(...params)
     .all<WallNote>();
 
   notes = results;
@@ -118,10 +65,21 @@ const siteItems: WallItem[] = errorMsg
 const items: WallItem[] = [
   ...notes.map((note): WallItem => ({ type: "note", ...note })),
   ...siteItems,
-].sort(compareWallItems);
+].toSorted(compareWallItems);
 
 const hasMore = items.length > wallPageSize;
-const entries = items.slice(0, wallPageSize);
+const entries = items.slice(0, wallPageSize).map((entry) =>
+  entry.type === "note"
+    ? {
+        ...entry,
+        timestamp: formatWallTimestamp(entry.created_at),
+        tokens: tokenizeWallContent(entry.content),
+      }
+    : {
+        ...entry,
+        dayLabel: formatWallDay(entry.created_at),
+      },
+);
 const oldestEntry = entries.at(-1);
 const olderUrl = !errorMsg && hasMore && oldestEntry ? wallUrl(oldestEntry, query) : null;
 const moreRecentUrl = before ? wallUrl(null, query) : null;
@@ -132,83 +90,89 @@ const moreRecentUrl = before ? wallUrl(null, query) : null;
   description="Notes, clips and links worth keeping."
   canonicalPath={wallUrl(before, query)}
   noindex={Boolean(query)}
+  mainClass="wall"
 >
-  <main class="wall" id="main-content" tabindex="-1">
-    <header class="page-heading wall-heading">
-      <h1>Wall</h1>
-      <form class="wall-search" action="/wall/" method="get" role="search">
-        <button type="submit" aria-label="Search" title="Search">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
-            <circle cx="10.5" cy="10.5" r="6.5" />
-            <path d="m16 16 4 4" />
-          </svg>
-        </button>
-        <input type="search" name="q" value={query} aria-label="Search the wall" placeholder="Search the wall" />
-        {query && <a href="/wall/" aria-label="Clear search" title="Clear search">×</a>}
-      </form>
-    </header>
-    <hr />
+  <header class="page-heading wall-heading">
+    <h1>Wall</h1>
+    <form class="wall-search" action="/wall/" method="get" role="search">
+      <button type="submit" aria-label="Search" title="Search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+          <circle cx="10.5" cy="10.5" r="6.5" />
+          <path d="m16 16 4 4" />
+        </svg>
+      </button>
+      <input
+        type="search"
+        name="q"
+        value={query}
+        maxlength={wallMaxQueryLength}
+        aria-label="Search the wall"
+        placeholder="Search the wall"
+      />
+      {query && <a href="/wall/" aria-label="Clear search" title="Clear search">×</a>}
+    </form>
+  </header>
+  <hr />
 
-    {errorMsg && (
-      <div class="error-banner" role="status">
-        <p>{errorMsg}</p>
-      </div>
-    )}
+  {errorMsg && (
+    <div class="error-banner" role="status">
+      <p>{errorMsg}</p>
+    </div>
+  )}
 
-    {!errorMsg && entries.length === 0 && (
-      <p class="empty-state">{query ? "No matching notes." : "Nothing here yet."}</p>
-    )}
+  {!errorMsg && entries.length === 0 && (
+    <p class="empty-state">{query ? "No matching notes." : "Nothing here yet."}</p>
+  )}
 
-    {entries.length > 0 && (
-      <div class="stack">
-        {entries.map((entry) =>
-          entry.type === "note" ? (
-            <article class="post-item" id={`note-${entry.id}`}>
-              <div class="post-header">
-                <time class="post-date" datetime={dateTimeAttribute(entry.created_at)}>
-                  {formatDate(entry.created_at)}
-                </time>
-              </div>
-              <div class="post-body" set:html={linkify(entry.content)} />
-            </article>
-          ) : (
-            <article class="post-item site-entry">
-              <div class="post-header">
-                <time class="post-date" datetime={entry.created_at.slice(0, 10)}>
-                  {formatDay(entry.created_at)}
-                </time>
-              </div>
-              <div class="post-body">
-                {wallSiteEntryLabel(entry)}{" "}
-                {entry.href ? <a href={entry.href}>{entry.title}</a> : entry.title}
-              </div>
-            </article>
-          ),
-        )}
-      </div>
-    )}
-
-    <footer class="footer-controls">
-      {moreRecentUrl && (
-        <a class="wall-page-link group" href={moreRecentUrl}>
-          <span class="animate-arrow-spring" aria-hidden="true">&larr;</span>
-          More recent
-        </a>
+  {entries.length > 0 && (
+    <div class="stack">
+      {entries.map((entry) =>
+        entry.type === "note" ? (
+          <article class="post-item" id={`note-${entry.id}`}>
+            <div class="post-header">
+              <time class="post-date" datetime={entry.timestamp.dateTime}>
+                {entry.timestamp.label}
+              </time>
+            </div>
+            <div class="post-body">{entry.tokens.map((part) => (part.href ? <a href={part.href}>{part.text}</a> : part.text))}</div>
+          </article>
+        ) : (
+          <article class="post-item site-entry">
+            <div class="post-header">
+              <time class="post-date" datetime={entry.created_at.slice(0, 10)}>
+                {entry.dayLabel}
+              </time>
+            </div>
+            <div class="post-body">
+              {wallSiteEntryLabel(entry)}{" "}
+              {entry.href ? <a href={entry.href}>{entry.title}</a> : entry.title}
+            </div>
+          </article>
+        ),
       )}
-      {olderUrl && (
-        <a class="wall-page-link older-link group" href={olderUrl}>
-          Older
-          <span class="animate-arrow-spring arrow-right" aria-hidden="true">&rarr;</span>
-        </a>
-      )}
-    </footer>
-  </main>
+    </div>
+  )}
+
+  <footer class="footer-controls">
+    {moreRecentUrl && (
+      <a class="wall-page-link group" href={moreRecentUrl}>
+        <span class="animate-arrow-spring" aria-hidden="true">&larr;</span>
+        More recent
+      </a>
+    )}
+    {olderUrl && (
+      <a class="wall-page-link older-link group" href={olderUrl}>
+        Older
+        <span class="animate-arrow-spring arrow-right" aria-hidden="true">&rarr;</span>
+      </a>
+    )}
+  </footer>
 </Layout>
 
 <style>
-  .wall {
-    --wall-muted: #666;
-    --wall-divider: #ececec;
+  :global(main.wall) {
+    --wall-muted: light-dark(#666, #888);
+    --wall-divider: light-dark(#ececec, #222);
     font-size: 1rem;
   }
 
@@ -318,12 +282,12 @@ const moreRecentUrl = before ? wallUrl(null, query) : null;
   }
 
   .error-banner {
-    background: #fff0f0;
-    border-left: 4px solid #ff3b30;
+    background: light-dark(#fff0f0, #2a1111);
+    border-left: 4px solid light-dark(#ff3b30, #ff453a);
     padding: 0.75rem 1rem;
     margin: 1rem 0;
     border-radius: 4px;
-    color: #8b0000;
+    color: light-dark(#8b0000, #ffb3b3);
     font-size: 0.95rem;
   }
 
@@ -360,32 +324,12 @@ const moreRecentUrl = before ? wallUrl(null, query) : null;
     text-decoration: none;
   }
 
-  .footer-controls a:hover,
-  .footer-controls a:focus-visible {
-    background: #f6f6f6;
-    color: #111;
+  .footer-controls a:is(:hover, :focus-visible) {
+    background: light-dark(#f6f6f6, #1b1b1b);
+    color: light-dark(#111, #fff);
   }
 
   .older-link {
     margin-left: auto;
-  }
-
-  @media (prefers-color-scheme: dark) {
-    .wall {
-      --wall-muted: #888;
-      --wall-divider: #222;
-    }
-
-    .footer-controls a:hover,
-    .footer-controls a:focus-visible {
-      background: #1b1b1b;
-      color: #fff;
-    }
-
-    .error-banner {
-      background: #2a1111;
-      color: #ffb3b3;
-      border-left-color: #ff453a;
-    }
   }
 </style>

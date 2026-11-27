@@ -3,23 +3,21 @@ import { getCollection } from "astro:content";
 import Layout from "@/layouts/Layout.astro";
 
 // File order is curation order; ids make it explicit.
-const quotes = (await getCollection("quotes")).sort(
+const quotes = (await getCollection("quotes")).toSorted(
   (a, b) => Number(a.id) - Number(b.id),
 );
 ---
 
 <Layout title="LOD - Quotes" description="Quotes worth keeping.">
-  <main id="main-content" tabindex="-1">
-    <header class="page-heading">
-      <h1>Quotes</h1>
-    </header>
-    <hr />
-    {
-      quotes.map((quote) => (
-        <p>
-          <em>{quote.data.text}</em> ~ {quote.data.attribution}
-        </p>
-      ))
-    }
-  </main>
+  <header class="page-heading">
+    <h1>Quotes</h1>
+  </header>
+  <hr />
+  {
+    quotes.map((quote) => (
+      <p>
+        <em>{quote.data.text}</em> ~ {quote.data.attribution}
+      </p>
+    ))
+  }
 </Layout>

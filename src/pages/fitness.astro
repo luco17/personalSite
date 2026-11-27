@@ -1,6 +1,18 @@
 ---
 import Layout from "@/layouts/Layout.astro";
 
+const personalBests = [
+  { exercise: "5k run", score: "18:52", age: 26 },
+  { exercise: "2k row", score: "06:11", age: 19 },
+  { exercise: "100m swim", score: "01:16", age: 28 },
+  { exercise: "Back squat", score: "180kg", age: 20 },
+  { exercise: "Deadlift", score: "220kg", age: 23 },
+  { exercise: "Bench Press", score: "120kg", age: 23 },
+  { exercise: "Snatch", score: "90kg", age: 31 },
+  { exercise: "FTP", score: "305W", age: 37 },
+  { exercise: "Clean & Jerk", score: "120kg", age: 31 },
+];
+
 const commandments = [
   {
     title: "Fitness is good for you",
@@ -47,75 +59,38 @@ const commandments = [
   title="LOD - Fitness"
   description="Personal bests, fitness pointers and a short training history."
 >
-  <main id="main-content" tabindex="-1">
-    <header class="page-heading">
-      <h1>Fitness</h1>
-    </header>
-    <hr />
-    <p>
-      I've been exercising 6 days a week since I was 15. During periods of more
-      serious training I did two-a-days. This means I've done &gt;7k training
-      sessions and so have formed some opinions. My first startup was a fitness
-      app and I've tinkered away at a personal workout tracker before settling
-      on <a href="https://seshin.squaddy.app">Seshin</a>
-    </p>
-    <h2>Personal bests</h2>
-    <table>
-      <thead>
-        <tr>
-          <th scope="col">Exercise</th>
-          <th scope="col">Score</th>
-          <th scope="col">Age</th>
-        </tr>
-      </thead>
-      <tbody>
+  <header class="page-heading">
+    <h1>Fitness</h1>
+  </header>
+  <hr />
+  <p>
+    I've been exercising 6 days a week since I was 15. During periods of more
+    serious training I did two-a-days. This means I've done &gt;7k training
+    sessions and so have formed some opinions. My first startup was a fitness
+    app and I've tinkered away at a personal workout tracker before settling
+    on <a href="https://seshin.squaddy.app">Seshin</a>
+  </p>
+  <h2>Personal bests</h2>
+  <table>
+    <thead>
       <tr>
-        <td>5k run</td>
-        <td>18:52</td>
-        <td>26</td>
+        <th scope="col">Exercise</th>
+        <th scope="col">Score</th>
+        <th scope="col">Age</th>
       </tr>
-      <tr>
-        <td>2k row</td>
-        <td>06:11</td>
-        <td>19</td>
-      </tr>
-      <tr>
-        <td>100m swim</td>
-        <td>01:16</td>
-        <td>28</td>
-      </tr>
-      <tr>
-        <td>Back squat</td>
-        <td>180kg</td>
-        <td>20</td>
-      </tr>
-      <tr>
-        <td>Deadlift</td>
-        <td>220kg</td>
-        <td>23</td>
-      </tr>
-      <tr>
-        <td>Bench Press</td>
-        <td>120kg</td>
-        <td>23</td>
-      </tr>
-      <tr>
-        <td>Snatch</td>
-        <td>90kg</td>
-        <td>31</td>
-      </tr>
-      <tr>
-        <td>FTP</td>
-        <td>305W</td>
-        <td>37</td>
-      </tr>
-      <tr>
-        <td>Clean & Jerk</td>
-        <td>120kg</td>
-        <td>31</td>
-      </tr>
-      </tbody>
-    </table>
+    </thead>
+    <tbody>
+      {
+        personalBests.map(({ exercise, score, age }) => (
+          <tr>
+            <td>{exercise}</td>
+            <td>{score}</td>
+            <td>{age}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
     <h2>Fitness Pointers</h2>
     <ol>
       {
@@ -188,10 +163,9 @@ const commandments = [
       training in alongside work and fatherhood without putting pressure on
       myself to be competitive. I spent too much of my twenties training too
       hard for competition results or PB numbers that didn't merit the effort.
-      Now I can use exercise for catharsis and staying healthy. Zwift is crazy
-      addictive.
-    </p>
-  </main>
+    Now I can use exercise for catharsis and staying healthy. Zwift is crazy
+    addictive.
+  </p>
 </Layout>
 
 <style>
@@ -208,7 +182,7 @@ const commandments = [
   }
 
   th {
-    background-color: #f2f2f2;
+    background-color: light-dark(#f2f2f2, #222222);
   }
 
   ol {
@@ -220,16 +194,6 @@ const commandments = [
   }
 
   .command-title {
-    color: seagreen;
-  }
-
-  @media (prefers-color-scheme: dark) {
-    th {
-      background-color: #222222;
-    }
-
-    .command-title {
-      color: #06d6a0;
-    }
+    color: light-dark(seagreen, #06d6a0);
   }
 </style>
