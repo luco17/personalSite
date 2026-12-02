@@ -27,8 +27,7 @@ The site is intentionally simple: mostly static pages, plain HTML, and CSS.
 
 - Use the current request date by default unless told otherwise.
 - Use UK English in prose and documentation.
-- Keep copy concise and direct.
-- **TILs/Notes Style**: Keep drafts punchy, direct, and conversational. Ground them in real-world context. Avoid formal headers/bullet lists unless requested.
+- **TILs/Notes Style**: Read recent TILs in `src/content/til/` and match their terse writing style.
 
 ## Wall
 
