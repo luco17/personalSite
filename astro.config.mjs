@@ -16,6 +16,7 @@ export default defineConfig({
   },
   redirects: {
     '/links': '/wall/',
+    '/posts/minimalStrengthLoggingHonoD1': '/posts/minimalstrengthlogginghonod1/',
   },
   integrations: [sitemap({
     filter: (page) => new URL(page).pathname !== '/meme/',
