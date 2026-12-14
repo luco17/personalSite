@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const projectRoot = fileURLToPath(new URL('../', import.meta.url));
+export const BUILD_INFO_REL_PATH = '.cloudflare/output/v1/workers/default/assets/build-info.json';
 
 export async function writeBuildInfo({ root = projectRoot } = {}) {
   const [commit, committedAt] = execFileSync(
@@ -16,8 +17,8 @@ export async function writeBuildInfo({ root = projectRoot } = {}) {
   }
 
   const info = { schemaVersion: 1, commit, committedAt: new Date(committedAt).toISOString() };
-  // Astro's Cloudflare adapter serves static assets from dist/client.
-  await writeFile(resolve(root, 'dist/client/build-info.json'), `${JSON.stringify(info)}\n`);
+  // Astro's Cloudflare adapter (@astrojs/cloudflare 15+) writes static assets into cf Build Output.
+  await writeFile(resolve(root, BUILD_INFO_REL_PATH), `${JSON.stringify(info)}\n`);
   return info;
 }
 

@@ -4,12 +4,14 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout } from 'node:timers/promises';
 
+import { BUILD_INFO_REL_PATH } from './write-build-info.mjs';
+
 const projectRoot = fileURLToPath(new URL('../', import.meta.url));
 
 export async function validateDeploySource({ root = projectRoot } = {}) {
   let info;
   try {
-    info = JSON.parse(await readFile(resolve(root, 'dist/client/build-info.json'), 'utf8'));
+    info = JSON.parse(await readFile(resolve(root, BUILD_INFO_REL_PATH), 'utf8'));
   } catch {
     throw new Error('Build metadata is missing or invalid. Run npm run build before deploying.');
   }
@@ -32,11 +34,12 @@ async function deploySite() {
   // A production deploy must be reproducible from Git. Ordinary local builds
   // remain available with uncommitted changes; this guard runs only on deploy.
   await validateDeploySource();
-  // Use the adapter's generated Worker configuration, never the source config.
-  const result = spawnSync(process.execPath, [
-    resolve(projectRoot, 'node_modules/wrangler/bin/wrangler.js'),
-    'deploy', '--config', 'dist/server/wrangler.json',
-  ], { cwd: projectRoot, stdio: 'inherit' });
+  // Deploy the prebuilt Build Output produced by astro build + write-build-info.
+  const result = spawnSync(
+    resolve(projectRoot, 'node_modules/.bin/cf'),
+    ['deploy', '--prebuilt'],
+    { cwd: projectRoot, stdio: 'inherit' },
+  );
 
   if (result.error || result.status !== 0) {
     throw new Error('lcod.uk deployment failed; Blaze was not triggered.');

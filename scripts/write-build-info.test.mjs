@@ -17,7 +17,7 @@ test('build metadata identifies the source commit and is reproducible', async (t
   await writeFile(join(root, 'post.md'), 'Published content');
   git('add', 'post.md');
   git('-c', 'user.name=Build test', '-c', 'user.email=build@example.invalid', 'commit', '-m', 'test content');
-  await mkdir(join(root, 'dist/client'), { recursive: true });
+  await mkdir(join(root, '.cloudflare/output/v1/workers/default/assets'), { recursive: true });
 
   const first = await writeBuildInfo({ root });
   const second = await writeBuildInfo({ root });
@@ -27,5 +27,5 @@ test('build metadata identifies the source commit and is reproducible', async (t
     committedAt: '2026-09-30T10:00:00.000Z',
   });
   assert.deepEqual(second, first);
-  assert.deepEqual(JSON.parse(await readFile(join(root, 'dist/client/build-info.json'), 'utf8')), first);
+  assert.deepEqual(JSON.parse(await readFile(join(root, '.cloudflare/output/v1/workers/default/assets/build-info.json'), 'utf8')), first);
 });

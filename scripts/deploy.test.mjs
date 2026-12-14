@@ -97,13 +97,13 @@ async function sourceFixture(t) {
   t.after(() => rm(root, { recursive: true, force: true }));
   const git = (args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
   git(['init', '--quiet']);
-  await writeFile(path.join(root, '.gitignore'), 'dist/\n');
+  await writeFile(path.join(root, '.gitignore'), '.cloudflare/\ndist/\n');
   await writeFile(path.join(root, 'post.md'), 'Published post\n');
   git(['add', '.']);
   git(['-c', 'user.name=Deployment test', '-c', 'user.email=deployment@example.test', 'commit', '--quiet', '-m', 'Initial source']);
   const [commit, date] = git(['show', '-s', '--format=%H%n%cI', 'HEAD']).split('\n');
   const info = { schemaVersion: 1, commit, committedAt: new Date(date).toISOString() };
-  const output = path.join(root, 'dist/client');
+  const output = path.join(root, '.cloudflare/output/v1/workers/default/assets');
   await mkdir(output, { recursive: true });
   await writeFile(path.join(output, 'build-info.json'), JSON.stringify(info));
   return { root, info, output };
