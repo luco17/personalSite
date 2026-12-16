@@ -119,6 +119,24 @@ blockquote p {
   font-style: italic;
 }
 
+/* Tables */
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+th,
+td {
+  border: 1px solid #dddddd;
+  text-align: left;
+  vertical-align: top;
+  padding: 8px;
+}
+
+th {
+  background-color: light-dark(#f2f2f2, #222222);
+}
+
 /* Shared spacing from navigation to page content. */
 main {
   margin-block: 2.5rem 1rem;
