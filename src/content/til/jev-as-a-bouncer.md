@@ -37,4 +37,4 @@ Wrote evals with some mock planning data and ran it - pretty good! 93/102 took c
 
 ## More
 
-There's some interesting stuff being done on bouncers that check tool calls. You can read [this](https://latent.space/p/decision-models-security/)
+There's some interesting stuff being done re using bouncers to check tool calls. [See here](https://latent.space/p/decision-models-security/)
