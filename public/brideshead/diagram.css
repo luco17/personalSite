@@ -1,0 +1,163 @@
+/* Brideshead evals figures (see diagram.js). Colours mirror system.svg and outcomes.svg. */
+.brideshead-fig {
+  --bh-panel: #fafaf9;
+  --bh-frame: #e2e2de;
+  --bh-box: #ffffff;
+  --bh-ink: #1b1b1a;
+  --bh-mute: #6a6a64;
+  --bh-acc: #0f766e;
+  --bh-tint: rgba(15, 118, 110, 0.08);
+  --bh-mono: Menlo, Monaco, "Lucida Console", "Liberation Mono", "DejaVu Sans Mono", "Courier New", monospace;
+  max-width: 520px;
+  margin: 2rem auto;
+}
+
+@media (prefers-color-scheme: dark) {
+  .brideshead-fig {
+    --bh-panel: #161616;
+    --bh-frame: #2b2b2b;
+    --bh-box: #1d1d1d;
+    --bh-ink: #f1f1ef;
+    --bh-mute: #a09f99;
+    --bh-acc: #20b2aa;
+    --bh-tint: rgba(32, 178, 170, 0.12);
+  }
+}
+
+.brideshead-fig > img,
+.brideshead-fig > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.brideshead-fig figcaption {
+  margin-top: 0.75rem;
+  font-size: 0.8rem;
+  color: var(--bh-mute);
+  text-align: center;
+}
+
+/* Without the script the steps stay as an ordinary numbered list. */
+.brideshead-fig ol {
+  font-size: 0.85rem;
+}
+
+.brideshead-stepper {
+  margin-top: 0.5rem;
+  border: 1px solid var(--bh-frame);
+  border-radius: 8px;
+  background: var(--bh-panel);
+  overflow: hidden;
+}
+
+.brideshead-tabs {
+  display: grid;
+  grid-template-columns: repeat(var(--bh-n, 6), 1fr);
+  border-bottom: 1px solid var(--bh-frame);
+}
+
+.brideshead-stepper button {
+  margin: 0;
+  border: 0;
+  background: none;
+  color: var(--bh-mute);
+  font: 600 0.625rem/1 var(--bh-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.brideshead-tabs button {
+  padding: 0.7rem 0;
+  box-shadow: inset 0 0 0 1px transparent;
+}
+
+.brideshead-tabs button + button {
+  border-left: 1px solid var(--bh-frame);
+}
+
+.brideshead-tabs button[aria-pressed="true"] {
+  color: var(--bh-ink);
+  background: var(--bh-tint);
+  box-shadow: inset 0 0 0 1px var(--bh-acc);
+}
+
+.brideshead-stepper button:hover {
+  color: var(--bh-ink);
+}
+
+.brideshead-stepper button:focus-visible {
+  outline: 2px solid var(--bh-acc);
+  outline-offset: -2px;
+}
+
+/* Every caption shares one grid cell, so the tallest sets the height. */
+.brideshead-captions {
+  display: grid;
+  padding: 0.75rem 0.9rem;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--bh-ink);
+}
+
+.brideshead-captions > p {
+  grid-area: 1 / 1;
+  margin: 0;
+  visibility: hidden;
+}
+
+.brideshead-captions > p.on {
+  visibility: visible;
+}
+
+.brideshead-captions > p.hint {
+  color: var(--bh-mute);
+}
+
+.brideshead-captions code {
+  font-size: 0.92em;
+}
+
+.brideshead-controls {
+  display: flex;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0 0.9rem 0.75rem;
+}
+
+.brideshead-controls button {
+  min-width: 4.5rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--bh-frame);
+  border-radius: 4px;
+  background: var(--bh-box);
+}
+
+/* The outcomes grid's text alternative: the same data as a table. */
+.brideshead-fig details {
+  margin-top: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--bh-mute);
+}
+
+.brideshead-fig details table {
+  width: 100%;
+  margin-top: 0.5rem;
+  border-collapse: collapse;
+  color: var(--bh-ink);
+  font: 0.7rem/1.5 var(--bh-mono);
+}
+
+.brideshead-fig details th,
+.brideshead-fig details td {
+  padding: 0.1rem 0.3rem;
+  border-bottom: 1px solid var(--bh-frame);
+  text-align: left;
+  font-weight: normal;
+}
+
+.brideshead-fig details thead th {
+  font-weight: 600;
+}
