@@ -18,4 +18,4 @@ Goldratt suggests a drum, buffer, rope analogy as a means of dealing with such s
 | **Buffer** | Keeps work ready for the bottleneck | Keep a couple of PRs ready for when I sit down to review them. |
 | **Rope** | Controls when new work starts | As I clear a PR, give an agent another bit of work. |
 
-[^1]: (ofc some edge cases where you may be able to upgrade cutters for v cheap so makes sense to lock it in now in anticipation of welder upgrade down the track)
+[^1]: Ofc some edge cases where you may be able to upgrade cutters for v cheap so makes sense to lock it in now in anticipation of welder upgrade down the track
